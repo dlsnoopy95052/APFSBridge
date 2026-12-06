@@ -42,7 +42,7 @@ Keep APFSBridge running while you use the drive. The drive letter disappears whe
 | "Wrong password" | Passwords are case-sensitive. Click Mount to try again. Drives encrypted by a Mac's T2 security chip are not supported. |
 | Windows still says the disk needs formatting | That message is Windows' own. Click Cancel. Use the APFSBridge drive letter instead. |
 | The drive letter vanished | The app was closed, or the drive was unplugged. Start APFSBridge and mount again. |
-| Time Machine volume shows only the latest backup | Snapshots are not browsable yet (see below). |
+| A Time Machine drive shows fewer or different files than expected | APFS snapshots (older states of the volume) are not browsable yet. You see the volume's current contents only (see below). |
 
 If something else goes wrong, the log is in `%LOCALAPPDATA%\APFSBridge\apfsbridge.log`.
 
