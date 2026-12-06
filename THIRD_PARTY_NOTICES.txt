@@ -1,0 +1,18 @@
+APFSBridge third-party components
+=================================
+
+WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos
+  https://github.com/winfsp/winfsp
+  License: GPLv3 with the FLOSS exception (full text in WinFsp-License.txt, installed next to this file).
+  APFSBridge loads the WinFsp DLL at run time, and the installer bundles the UNMODIFIED WinFsp installer
+  (winfsp-2.2.26323.msi, as released by the WinFsp project) under that exception. APFSBridge itself is
+  GPL-3.0-or-later and is not distributed with any proprietary software.
+
+libfsapfs, Copyright (C) Joachim Metz and contributors (libyal)
+  https://github.com/libyal/libfsapfs
+  License: LGPL-3.0-or-later. Linked statically into APFSBridge; its source is available at the URL above.
+
+zlib, Copyright (C) Jean-loup Gailly and Mark Adler
+  https://zlib.net/   License: zlib license.
+
+APFSBridge source code: GPL-3.0-or-later (see LICENSE).

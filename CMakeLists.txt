@@ -1,0 +1,83 @@
+cmake_minimum_required(VERSION 3.20)
+project(APFSBridge VERSION 0.1.0 LANGUAGES C CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# libfsapfs built by scripts/build-deps.sh
+if(WIN32)
+  set(DEP_PREFIX ${CMAKE_SOURCE_DIR}/third_party/install/windows)
+  set(ZLIB_PREFIX ${CMAKE_SOURCE_DIR}/third_party/install/zlib-windows)
+  set(ZLIB_LIB ${ZLIB_PREFIX}/lib/libz.a)
+else()
+  set(DEP_PREFIX ${CMAKE_SOURCE_DIR}/third_party/install/native)
+  set(ZLIB_LIB z)
+endif()
+
+add_library(apfscore STATIC core/apfs.cpp core/sha256.cpp core/textutil.cpp core/rofs.cpp core/log.cpp core/blocksource.cpp core/bfio_bridge.cpp core/gpt.cpp core/apfs_meta.cpp core/probe.cpp)
+target_include_directories(apfscore PUBLIC core ${DEP_PREFIX}/include)
+target_link_libraries(apfscore PUBLIC ${DEP_PREFIX}/lib/libfsapfs.a ${ZLIB_LIB})
+target_compile_options(apfscore PRIVATE -Wall -Wextra)
+
+add_executable(apfsbridge-cli cli/main.cpp)
+target_link_libraries(apfsbridge-cli apfscore)
+target_compile_definitions(apfsbridge-cli PRIVATE APFSBRIDGE_VERSION="${PROJECT_VERSION}")
+add_executable(verify_image tests/verify_image.cpp)
+target_link_libraries(verify_image apfscore)
+
+if(WIN32)
+  # WinFsp headers are vendored by scripts/fetch-winfsp-headers.sh (compile-time only; DLL loaded at runtime).
+  set(WINFSP_INC ${CMAKE_SOURCE_DIR}/third_party/winfsp/inc)
+  add_library(winmount STATIC win/mount.cpp win/physdisk.cpp win/session.cpp win/broker.cpp)
+  target_include_directories(winmount PUBLIC ${WINFSP_INC})
+  target_compile_options(winmount PRIVATE -Wall -Wextra -Wno-attributes -Wno-unused-parameter -Wno-cast-function-type -Wno-unknown-pragmas -Wno-parentheses)
+  target_link_libraries(winmount PUBLIC apfscore advapi32 bcrypt shell32 ole32)
+  target_link_libraries(apfsbridge-cli winmount)
+  target_link_options(apfsbridge-cli PRIVATE -municode)
+
+  # Elevated helper: the ONLY elevated component; reads raw disks, has no write operation (see win/broker_proto.hpp).
+  enable_language(RC)
+  add_executable(apfsbridge-helper win/helper_main.cpp win/helper.rc)
+  set_source_files_properties(win/helper.rc PROPERTIES OBJECT_DEPENDS ${CMAKE_SOURCE_DIR}/win/helper.manifest)
+  target_compile_options(apfsbridge-helper PRIVATE -Wall -Wextra)
+  target_link_libraries(apfsbridge-helper apfscore advapi32)
+  target_link_options(apfsbridge-helper PRIVATE -municode -mwindows)
+
+  # Native Win32 GUI (APFSBridge.exe). Runs as the normal user; visual styles/DPI enabled in its manifest.
+  add_executable(APFSBridge WIN32 gui/main.cpp gui/apfsbridge.rc)
+  set_source_files_properties(gui/apfsbridge.rc PROPERTIES OBJECT_DEPENDS ${CMAKE_SOURCE_DIR}/gui/apfsbridge.manifest)
+  target_compile_options(APFSBridge PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-cast-function-type -Wno-missing-field-initializers)
+  target_compile_definitions(APFSBridge PRIVATE APFSBRIDGE_VERSION="${PROJECT_VERSION}" UNICODE _UNICODE)
+  target_link_libraries(APFSBridge winmount comctl32 shell32 ole32)
+  # Build timestamp for the About box, regenerated on every build.
+  set(BUILDINFO_H ${CMAKE_BINARY_DIR}/generated/buildinfo.h)
+  add_custom_target(buildinfo COMMAND ${CMAKE_COMMAND} -DOUT=${BUILDINFO_H} -P ${CMAKE_SOURCE_DIR}/cmake/buildinfo.cmake BYPRODUCTS ${BUILDINFO_H})
+  file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/generated)
+  add_dependencies(APFSBridge buildinfo)
+  target_include_directories(APFSBridge PRIVATE ${CMAKE_BINARY_DIR}/generated)
+  target_link_options(APFSBridge PRIVATE -municode -mwindows)
+endif()
+
+add_executable(unit_tests tests/unit_tests.cpp)
+target_link_libraries(unit_tests apfscore)
+
+add_executable(test_devices tests/test_devices.cpp)
+target_link_libraries(test_devices apfscore)
+
+enable_testing()
+if(NOT WIN32)
+  add_test(NAME readonly_audit COMMAND ${CMAKE_SOURCE_DIR}/scripts/audit-readonly.sh)
+  add_test(NAME cli_info COMMAND apfsbridge-cli info ${CMAKE_SOURCE_DIR}/build/testdata/test.img)
+  set_tests_properties(cli_info PROPERTIES PASS_REGULAR_EXPRESSION "raw APFS container.*VOL_ONE.*VOL_TWO")
+  add_test(NAME cli_info_gpt COMMAND apfsbridge-cli info ${CMAKE_SOURCE_DIR}/build/testdata/test-gpt.img)
+  set_tests_properties(cli_info_gpt PROPERTIES PASS_REGULAR_EXPRESSION "Layout:    GPT.*partition 1.*APFS.*GPT_VOL")
+  add_test(NAME cli_info_encrypted COMMAND apfsbridge-cli info ${CMAKE_SOURCE_DIR}/build/testdata/test-enc.img)
+  set_tests_properties(cli_info_encrypted PROPERTIES PASS_REGULAR_EXPRESSION "SECRET.*ENCRYPTED")
+  add_test(NAME cli_version COMMAND apfsbridge-cli version)
+  set_tests_properties(cli_version PROPERTIES PASS_REGULAR_EXPRESSION "read-only")
+  add_test(NAME cli_unknown_command COMMAND apfsbridge-cli bogus)
+  set_tests_properties(cli_unknown_command PROPERTIES WILL_FAIL TRUE)
+  add_test(NAME device_tests_macos COMMAND test_devices ${CMAKE_SOURCE_DIR}/build/testdata)
+  add_test(NAME unit_tests_macos COMMAND unit_tests ${CMAKE_SOURCE_DIR}/build/testdata/test.img)
+  add_test(NAME verify_image_macos
+    COMMAND verify_image ${CMAKE_SOURCE_DIR}/build/testdata/test.img ${CMAKE_SOURCE_DIR}/build/testdata/manifest.sha256)
+endif()
