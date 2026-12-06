@@ -50,7 +50,14 @@ std::vector<PhysicalDriveInfo> enumeratePhysicalDrives() {
             if (d->ProductIdOffset) i.model = trim((char *)buf + d->ProductIdOffset);
             i.bus = busName(d->BusType); i.isUsb = d->BusType == BusTypeUsb; i.removable = d->RemovableMedia != 0;
         }
-        GET_LENGTH_INFORMATION li; if (DeviceIoControl(h, IOCTL_DISK_GET_LENGTH_INFO, nullptr, 0, &li, sizeof li, &got, nullptr)) i.size = (uint64_t)li.Length.QuadPart;
+        // GET_LENGTH_INFO needs read access (fails for a non-elevated user). The geometry query works with no access
+        // rights at all, so use it as the fallback; otherwise the GUI/CLI would show "?" / "0 B" for every disk.
+        GET_LENGTH_INFORMATION li;
+        if (DeviceIoControl(h, IOCTL_DISK_GET_LENGTH_INFO, nullptr, 0, &li, sizeof li, &got, nullptr)) i.size = (uint64_t)li.Length.QuadPart;
+        if (i.size == 0) {
+            DISK_GEOMETRY_EX ge; memset(&ge, 0, sizeof ge);
+            if (DeviceIoControl(h, IOCTL_DISK_GET_DRIVE_GEOMETRY_EX, nullptr, 0, &ge, sizeof ge, &got, nullptr)) i.size = (uint64_t)ge.DiskSize.QuadPart;
+        }
         CloseHandle(h);
         out.push_back(i);
     }
