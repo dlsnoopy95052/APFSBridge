@@ -12,7 +12,7 @@ Last updated: 2026-12-06
 | 4 Minimal Windows CLI | **Code complete and cross-compiled; NOT runtime-tested on Windows** |
 | 5 USB detection + mounting | **Code complete and cross-compiled; macOS-tested where portable; NOT runtime-tested on Windows** |
 | 6 GUI | **Code complete and cross-compiled (`APFSBridge.exe`); NOT runtime-tested on Windows; never even rendered** |
-| 7 Packaging | **NSIS installer built** (`scripts/build-installer.sh` -> build/installer/APFSBridge-Setup-0.1.0.exe, 4.4 MB). Silent install/uninstall tested on Windows both with WinFsp present and with WinFsp removed (bundled MSI installed it; image mount + write refusal verified from the installed build); **wizard UI never viewed; PATH option untested; unsigned** |
+| 7 Packaging | **NSIS installer built** (`scripts/build-installer.sh` -> build/installer/APFSBridge-Setup-0.1.0.exe, 4.4 MB). Silent install/uninstall tested on Windows both with WinFsp present and with WinFsp removed (bundled MSI installed it; image mount + write refusal verified from the installed build); in-place upgrade tested (0.1.0 -> 0.1.1 silent: ok; blocked while any APFSBridge program runs; downgrade refused in silent mode; same-version reinstall ok); **wizard UI and the interactive downgrade prompt never viewed; PATH option untested; unsigned** |
 | 8 Windows test kit | Not started |
 
 ## Test results (kept strictly separate)

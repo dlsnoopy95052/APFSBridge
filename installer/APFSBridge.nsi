@@ -4,6 +4,9 @@ Unicode true
 !include "x64.nsh"
 !include "FileFunc.nsh"
 !include "WordFunc.nsh"
+!include "LogicLib.nsh"
+!include "StrFunc.nsh"
+${StrStr}
 !insertmacro un.WordReplace
 
 !ifndef VERSION
@@ -43,6 +46,28 @@ VIAddVersionKey "LegalCopyright" "GPL-3.0-or-later"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
+; Aborts if any APFSBridge program is running: its files would be locked and the upgrade would fail half-way.
+; In silent mode (/S) the abort gives a non-zero exit code instead of a dialog.
+Function CheckNotRunning
+  ${ForEach} $R0 1 3 + 1
+    ${If} $R0 == 1
+      StrCpy $R1 "APFSBridge.exe"
+    ${ElseIf} $R0 == 2
+      StrCpy $R1 "apfsbridge-helper.exe"
+    ${Else}
+      StrCpy $R1 "apfsbridge-cli.exe"
+    ${EndIf}
+    nsExec::ExecToStack 'tasklist /NH /FI "IMAGENAME eq $R1"'
+    Pop $R2          ; exit code
+    Pop $R3          ; output
+    ${StrStr} $R4 "$R3" "$R1"
+    ${If} $R4 != ""
+      MessageBox MB_ICONSTOP "APFSBridge is running ($R1).$\r$\n$\r$\nClose APFSBridge (this unmounts any APFS drives) and run this installer again." /SD IDOK
+      Abort
+    ${EndIf}
+  ${Next}
+FunctionEnd
+
 Function .onInit
   ${IfNot} ${RunningX64}
     MessageBox MB_ICONSTOP "APFSBridge requires 64-bit Windows."
@@ -50,6 +75,17 @@ Function .onInit
   ${EndIf}
   SetRegView 64
   SetShellVarContext all     ; Start Menu entries for all users (we install machine-wide)
+  Call CheckNotRunning
+
+  ; Upgrade in place needs no uninstall. Warn before replacing a newer version with an older one.
+  ReadRegStr $R0 HKLM "${UNINST_KEY}" "DisplayVersion"
+  ${If} $R0 != ""
+    ${VersionCompare} "$R0" "${VERSION}" $R1     ; 1 = installed is newer
+    ${If} $R1 == 1
+      MessageBox MB_ICONEXCLAMATION|MB_YESNO "A newer version of APFSBridge ($R0) is already installed.$\r$\n$\r$\nInstall the older version ${VERSION} over it?" /SD IDNO IDYES +2
+      Abort
+    ${EndIf}
+  ${EndIf}
 FunctionEnd
 
 ; --- is WinFsp present? (its MSI registers InstallDir in the 32-bit registry view) ---
