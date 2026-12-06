@@ -1,75 +1,77 @@
 # APFSBridge
 
-Read-only access to Apple **APFS** drives on **Windows 11 x64**. Plug in an APFS-formatted USB drive, pick a volume, and it appears as a normal drive letter in File Explorer so you can browse and copy files.
+**Open Apple-formatted (APFS) USB drives on Windows.** Plug the drive in, pick it in APFSBridge, and it shows up as a normal drive letter (like `Z:`) in File Explorer. You can browse folders and copy files off it.
 
-**APFSBridge never writes to, formats, repairs or repartitions a disk.** Read-only is enforced at several layers (see [How it works](#how-it-works)).
+**It is strictly read-only.** APFSBridge never writes to, formats, repairs or changes your drive, so it is safe to use on a drive holding backups (including Time Machine backups).
 
-> Status: early (0.1.0). Developed and cross-compiled on macOS; tested on one Windows 11 PC with one real APFS USB drive. See [STATUS.md](STATUS.md) for exactly what has and has not been tested.
+> Version 0.1.0, an early release. It has been tested on one Windows 11 PC with one real APFS drive. See [STATUS.md](STATUS.md) for exactly what has and has not been tested.
 
-## Features
+## Before you start
 
-- Detects APFS containers on USB/removable disks automatically (GPT, 512- and 4096-byte sectors, backup GPT fallback).
-- Multiple APFS volumes per container, each mountable as its own drive letter.
-- Encrypted (password-protected) volumes: the password is asked for in a dialog only when you mount one.
-- Browse and copy through File Explorer; free/used space shown per volume.
-- Handles Unicode names (CJK, emoji) and files larger than 4 GiB.
-- Unplug detection: mounts are removed if the drive disappears (verified with simulated unplug only, not yet with a real unplug).
-- Simple GUI (`APFSBridge.exe`) and a command-line tool (`apfsbridge-cli.exe`).
+**When you plug in an APFS drive, Windows will say *"You need to format the disk in drive X: before you can use it."* Click Cancel. Never click Format.** Windows can't read Apple drives, so it offers to erase them. APFSBridge is the way to read the drive instead.
 
-## Requirements
-
-- Windows 11 x64 (should work on Windows 10 x64, untested).
-- [WinFsp](https://winfsp.dev) (the installer includes and installs it if missing).
-- Administrator approval (one UAC prompt) the first time a disk is read, for raw disk access.
+You need:
+- Windows 11, 64-bit (Windows 10 64-bit is likely to work but is untested).
+- The drive's password, if it is encrypted.
 
 ## Install
 
-Run `APFSBridge-Setup-<version>.exe`. It installs to `C:\Program Files\APFSBridge`, adds Start Menu shortcuts, and installs WinFsp if needed. The installer is not code-signed yet, so Windows SmartScreen will warn about an unknown publisher.
+Download `APFSBridge-Setup-<version>.exe` from the project's Releases page and run it. It installs APFSBridge, and also WinFsp (the free driver that lets Windows show the drive) if you don't have it. *(No release is published yet. Until then, build the installer yourself: see [docs/BUILDING.md](docs/BUILDING.md).)*
 
-## Use
+Windows SmartScreen may say "unknown publisher" because the installer is not code-signed yet. Choose *More info*, then *Run anyway*.
 
-**GUI:** start *APFSBridge*, press *Refresh*, select a volume, optionally choose a drive letter, press *Mount*. Enter the password if the volume is encrypted. *Open* shows it in Explorer; *Unmount* (or closing the window) removes it.
+## Open a drive
 
-**Command line:**
+1. Plug in the APFS drive. If Windows offers to format it, click **Cancel**.
+2. Start **APFSBridge** from the Start menu.
+3. Click **Refresh**. Windows asks permission (a UAC prompt) so APFSBridge can read the disk. Click **Yes**. This happens once each time you start the app.
+4. Your drive appears in the top list, and its volumes (the separate "disks" inside it) in the second list. Select the volume you want.
+5. Click **Mount**. If the volume is encrypted, a box asks for its password.
+6. Click **Open**, or look for the new drive letter in File Explorer. Browse and copy files as usual.
+7. When done, select the volume and click **Unmount**, then unplug the drive. Closing APFSBridge also unmounts everything.
+
+Keep APFSBridge running while you use the drive. The drive letter disappears when the app closes.
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| The drive isn't in the list | Click **Refresh**. Tick **Show all disks** if it isn't a USB or removable drive. |
+| "Administrator permission was declined" | You clicked No on the prompt. Click Refresh and choose Yes. APFSBridge can't read a disk without it. |
+| Mount button is greyed out | WinFsp is missing. Re-run the installer, or install it from <https://winfsp.dev>. |
+| "Wrong password" | Passwords are case-sensitive. Click Mount to try again. Drives encrypted by a Mac's T2 security chip are not supported. |
+| Windows still says the disk needs formatting | That message is Windows' own. Click Cancel. Use the APFSBridge drive letter instead. |
+| The drive letter vanished | The app was closed, or the drive was unplugged. Start APFSBridge and mount again. |
+| Time Machine volume shows only the latest backup | Snapshots are not browsable yet (see below). |
+
+If something else goes wrong, the log is in `%LOCALAPPDATA%\APFSBridge\apfsbridge.log`.
+
+## What is supported
+
+- USB and other removable drives with APFS volumes, including several volumes on one drive.
+- Encrypted volumes (you enter the password when mounting).
+- Unicode file names and large files (over 4 GB).
+- Free and used space shown per volume.
+
+Not supported (yet): browsing snapshots, symbolic links (they show as plain files), Fusion drives, T2/hardware-bound encryption, any kind of writing.
+
+## Command line (optional)
 
 ```
-apfsbridge-cli list                      # physical drives that hold APFS containers (--all: every disk)
-apfsbridge-cli info PhysicalDrive2       # container and volume details (also works on disk image files)
+apfsbridge-cli list                      # find drives that contain APFS volumes
+apfsbridge-cli info PhysicalDrive2       # show a drive's volumes (also works on disk image files)
 apfsbridge-cli mount PhysicalDrive2 --partition 3 --volume U1TB --drive Z:
-apfsbridge-cli status                    # mounts made by APFSBridge
+apfsbridge-cli status                    # what is mounted
 apfsbridge-cli unmount Z:
 ```
 
-Encrypted volumes: pass `--password` or set `APFSBRIDGE_PASSWORD`. `mount` stays running while the drive is mounted (Ctrl+C unmounts).
+Run `list` first: it prints the `PhysicalDriveN` name, and the partition and volume to use. For encrypted volumes pass `--password`, or set `APFSBRIDGE_PASSWORD`. `mount` keeps running while the drive is mounted; press Ctrl+C to unmount. (The installer can optionally add the CLI to your PATH.)
 
-## Known limitations
+## For developers
 
-- Snapshots are counted but not browsable; symlinks appear as plain files.
-- Fusion drives and T2/hardware-bound encryption are not supported.
-- Free space is approximate (container free space shared by all volumes, as on macOS).
-- Real-hardware testing so far: one USB drive, mounted through the GUI (including encrypted volumes). The CLI `mount` has been tested on disk images only.
-
-## How it works
-
-- **Parsing:** [libfsapfs](https://github.com/libyal/libfsapfs) (libyal, LGPL-3.0+), plus a small reader for metadata libfsapfs does not expose (GPT, volume sizes).
-- **Windows integration:** [WinFsp](https://github.com/winfsp/winfsp) provides the file system driver. APFSBridge loads its DLL at run time.
-- **Privilege split:** the GUI and CLI run as your normal user, so drive letters show up in *your* Explorer. Raw disk reads go through `apfsbridge-helper.exe`, a tiny elevated process with a two-operation protocol (open drive read-only, read bytes) and **no write operation**. Its named pipe only admits the user who launched it, and it exits when the app exits.
-- **Read-only, enforced three ways:** the disk is opened with read access only; the WinFsp volume is marked read-only so the kernel rejects writes; and every write callback in APFSBridge returns "media is write protected". `scripts/audit-readonly.sh` scans the source for write-capable APIs.
-
-## Build
-
-Everything is developed on macOS and cross-compiled for Windows with MinGW-w64.
-
-```
-scripts/setup-macports.sh        # toolchain (asks for sudo; needs MacPorts)
-scripts/build-deps.sh            # builds libfsapfs for macOS and Windows
-scripts/make-testimages.sh       # disposable APFS test images via hdiutil
-scripts/test-macos.sh            # portable tests on macOS
-scripts/build-windows.sh         # build/windows/*.exe
-scripts/build-installer.sh       # build/installer/APFSBridge-Setup-<version>.exe (needs nsis)
-```
-
-See [PLAN.md](PLAN.md) and [docs/RESEARCH.md](docs/RESEARCH.md) for design notes.
+- [docs/BUILDING.md](docs/BUILDING.md): build on macOS, cross-compile for Windows, run the tests, build the installer.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how it works and how read-only is enforced.
+- [PLAN.md](PLAN.md), [docs/RESEARCH.md](docs/RESEARCH.md), [STATUS.md](STATUS.md): plan, research and test status.
 
 ## License
 
