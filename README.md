@@ -4,7 +4,7 @@
 
 **It is strictly read-only.** APFSBridge never writes to, formats, repairs or changes your drive, so it is safe to use on a drive holding backups (including Time Machine backups).
 
-> Version 0.1.2, an early release. It has been tested on one Windows 11 PC with one real APFS drive. See [STATUS.md](STATUS.md) for exactly what has and has not been tested.
+> Version 0.1.3, an early release. It has been tested on one Windows 11 PC with one real APFS drive. See [STATUS.md](STATUS.md) for exactly what has and has not been tested.
 
 ## Before you start
 
