@@ -12,7 +12,6 @@ GitHub API metadata, MacPorts queries on the dev machine. Nothing here was run o
 | Already installed | cmake 3.31.12, ninja 1.13.2, pkgconfig, x86_64-w64-mingw32 gcc/g++ 16.2.0, binutils 2.47, crt/headers/winpthreads 14.0.0 |
 | Available, not installed | nsis 3.12 (installer), wine-stable 11.0 (optional smoke tests), autoconf 2.73, automake 1.20 |
 | Not in MacPorts | libfsapfs (must be built from the upstream tarball) |
-| Disk | 939 GiB free on /Volumes/Apps |
 
 ## APFS parsing library: libfsapfs (libyal)
 
