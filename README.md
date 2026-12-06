@@ -60,7 +60,7 @@ Not supported (yet): browsing snapshots, symbolic links (they show as plain file
 ```
 apfsbridge-cli list                      # find drives that contain APFS volumes
 apfsbridge-cli info PhysicalDrive2       # show a drive's volumes (also works on disk image files)
-apfsbridge-cli mount PhysicalDrive2 --partition 3 --volume U1TB --drive Z:
+apfsbridge-cli mount PhysicalDrive2 --partition 3 --volume MyVolume --drive Z:
 apfsbridge-cli status                    # what is mounted
 apfsbridge-cli unmount Z:
 ```
