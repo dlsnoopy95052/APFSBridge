@@ -21,7 +21,7 @@ using namespace apfsbridge;
 #include "buildinfo.h"
 
 #ifndef APFSBRIDGE_VERSION
-#define APFSBRIDGE_VERSION "0.1.0"
+#define APFSBRIDGE_VERSION "0.1.1"
 #endif
 
 namespace {
