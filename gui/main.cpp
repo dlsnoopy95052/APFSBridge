@@ -21,7 +21,7 @@ using namespace apfsbridge;
 #include "buildinfo.h"
 
 #ifndef APFSBRIDGE_VERSION
-#define APFSBRIDGE_VERSION "0.1.1"
+#define APFSBRIDGE_VERSION "0.1.2"
 #endif
 
 namespace {
@@ -494,6 +494,17 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     INITCOMMONCONTROLSEX ic{sizeof ic, ICC_LISTVIEW_CLASSES | ICC_BAR_CLASSES}; InitCommonControlsEx(&ic);
     logSetLevel(LogLevel::Info);
     logSetSink(logSinkFn);
+    if (isProcessElevated()) {
+        // Drive letters made by an elevated process live in the administrator session and do not appear in the
+        // normal File Explorer ("Location is not available"). Offer to restart through Explorer (normal rights).
+        if (MessageBoxW(nullptr, L"APFSBridge is running as Administrator.\n\nDrives mounted this way will NOT appear in File Explorer.\n\nRestart APFSBridge with normal rights now? (Choose No only if your account always runs elevated.)",
+                        L"APFSBridge", MB_YESNO | MB_ICONWARNING) == IDYES) {
+            wchar_t exe[MAX_PATH * 2]; GetModuleFileNameW(nullptr, exe, (DWORD)(sizeof exe / sizeof *exe));
+            std::wstring arg = std::wstring(L"\"") + exe + L"\"";
+            ShellExecuteW(nullptr, L"open", L"explorer.exe", arg.c_str(), nullptr, SW_SHOWNORMAL);
+            return 0;
+        }
+    }
     installBrokerIfNeeded();   // GUI runs as the normal user; raw disk reads go through the elevated helper
     wchar_t appData[MAX_PATH];
     if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr, 0, appData))) {

@@ -20,7 +20,7 @@
 using namespace apfsbridge;
 
 #ifndef APFSBRIDGE_VERSION
-#define APFSBRIDGE_VERSION "0.1.1"
+#define APFSBRIDGE_VERSION "0.1.2"
 #endif
 
 static const char *USAGE =
@@ -175,6 +175,9 @@ static int cmdMount(const Args &a) {
     if (a.pos.size() < 2) { fprintf(stderr, "usage: apfsbridge mount <source> [--volume N|NAME] [--drive X:]\n"); return 2; }
     std::string werr;
     if (!winfspAvailable(werr)) { fprintf(stderr, "error: %s\n", werr.c_str()); return 1; }
+    if (isProcessElevated())
+        fprintf(stderr, "warning: running as Administrator. The drive will be visible to elevated programs only, NOT in your normal\n"
+                        "         File Explorer. Run this from a normal (non-elevated) prompt instead.\n");
     wchar_t letter = pickDrive(a.drive);
     if (!letter) { fprintf(stderr, "error: invalid or no free drive letter%s\n", a.drive.empty() ? "" : (" '" + a.drive + "'").c_str()); return 2; }
     if (GetLogicalDrives() & (1u << (letter - L'A'))) { fprintf(stderr, "error: drive %lc: is already in use\n", letter); return 1; }

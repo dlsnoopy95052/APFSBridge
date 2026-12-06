@@ -31,7 +31,10 @@ VIAddVersionKey "LegalCopyright" "GPL-3.0-or-later"
 
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TEXT "This installs APFSBridge ${VERSION}: read-only access to Apple APFS drives from Windows File Explorer.$\r$\n$\r$\nIt never writes to, formats or repairs a disk.$\r$\n$\r$\nThe WinFsp file system driver is installed too if it is missing.$\r$\n$\r$\nWinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos$\r$\nhttps://github.com/winfsp/winfsp"
-!define MUI_FINISHPAGE_RUN "$INSTDIR\APFSBridge.exe"
+; The installer runs elevated, so starting the app directly would make IT elevated, and drives it mounts would
+; be invisible to the normal File Explorer. Launch through explorer.exe so it starts with the user's normal rights.
+!define MUI_FINISHPAGE_RUN
+!define MUI_FINISHPAGE_RUN_FUNCTION LaunchAsUser
 !define MUI_FINISHPAGE_RUN_TEXT "Start APFSBridge"
 !define MUI_FINISHPAGE_LINK "WinFsp - Windows File System Proxy (github.com/winfsp/winfsp)"
 !define MUI_FINISHPAGE_LINK_LOCATION "https://github.com/winfsp/winfsp"
@@ -66,6 +69,10 @@ Function CheckNotRunning
       Abort
     ${EndIf}
   ${Next}
+FunctionEnd
+
+Function LaunchAsUser
+  Exec '"$WINDIR\explorer.exe" "$INSTDIR\APFSBridge.exe"'
 FunctionEnd
 
 Function .onInit
