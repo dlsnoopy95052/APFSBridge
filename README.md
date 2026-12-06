@@ -16,7 +16,7 @@ You need:
 
 ## Install
 
-Download `APFSBridge-Setup-<version>.exe` from the project's Releases page and run it. It installs APFSBridge, and also WinFsp (the free driver that lets Windows show the drive) if you don't have it. *(No release is published yet. Until then, build the installer yourself: see [docs/BUILDING.md](docs/BUILDING.md).)*
+Download `APFSBridge-Setup-<version>.exe` from the project's Releases page and run it. It installs APFSBridge, and also WinFsp (the free driver that lets Windows show the drive) if you don't have it. To build it yourself instead, see [docs/BUILDING.md](docs/BUILDING.md). A SHA-256 checksum file is published next to each installer.
 
 Windows SmartScreen may say "unknown publisher" because the installer is not code-signed yet. Choose *More info*, then *Run anyway*.
 
